@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="referrer" content="same-origin">
+  <title>职能小类预测</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/vendor/lucide.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳转到工作区</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true"><i data-lucide="tags"></i></span>
+        <div><h1>职能小类预测</h1><p class="brand-caption">辅助分类</p></div>
+      </div>
+      <div class="system-status" aria-label="运行状态">
+        <span id="model-status" class="badge" role="status">正在连接模型</span>
+        <span class="device-info"><i data-lucide="cpu" aria-hidden="true"></i><span id="device-status">设备待确认</span></span>
+        <span class="threshold-info">阈值 <strong id="threshold">0.60</strong></span>
+        <button id="refresh-status" class="icon-button" type="button" aria-label="刷新运行状态和任务" title="刷新运行状态和任务"><i data-lucide="refresh-cw" aria-hidden="true"></i></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="workspace" tabindex="-1">
+    <noscript><p class="notice tone-error">JavaScript 未启用，无法提交预测。</p></noscript>
+    <div id="connection-notice" class="notice tone-error" role="alert" hidden></div>
+    <div id="active-notice" class="notice tone-warning active-notice" hidden>
+      <span id="active-notice-text" role="status"></span>
+      <button id="show-active" class="text-button" type="button" title="查看活动任务"><i data-lucide="arrow-right" aria-hidden="true"></i><span>查看任务</span></button>
+    </div>
+
+    <div class="mode-bar">
+      <div class="tabs" role="tablist" aria-label="预测模式">
+        <button id="tab-single" class="tab" type="button" role="tab" aria-selected="true" aria-controls="panel-single" tabindex="0" title="单条预测"><i data-lucide="text-cursor-input" aria-hidden="true"></i><span>单条预测</span></button>
+        <button id="tab-batch" class="tab" type="button" role="tab" aria-selected="false" aria-controls="panel-batch" tabindex="-1" title="批量预测"><i data-lucide="table-2" aria-hidden="true"></i><span>批量预测</span></button>
+      </div>
+    </div>
+
+    <section id="panel-single" class="tab-panel" role="tabpanel" aria-labelledby="tab-single" tabindex="0">
+      <form id="predict-form" class="section single-input" novalidate>
+        <div class="section-heading"><label for="title-input" class="section-title">职位标题</label><span class="muted">单条</span></div>
+        <textarea id="title-input" name="title" rows="3" aria-label="职位标题" aria-describedby="predict-message" placeholder="输入职位标题" spellcheck="false" disabled></textarea>
+        <div class="form-toolbar">
+          <p id="predict-message" class="inline-status" role="status">正在连接服务…</p>
+          <div class="actions">
+            <button id="clear-title" class="icon-button" type="button" aria-label="清空标题和结果" title="清空标题和结果" disabled><i data-lucide="eraser" aria-hidden="true"></i></button>
+            <button id="predict-button" class="button primary command-button" type="submit" disabled><i data-lucide="scan-text" aria-hidden="true" title="开始预测"></i><span id="predict-button-text">开始预测</span></button>
+          </div>
+        </div>
+      </form>
+
+      <section id="prediction-result" class="section result-section" aria-labelledby="result-heading" aria-busy="false">
+        <div class="section-heading"><h2 id="result-heading">预测结果</h2><span id="prediction-state" class="badge" role="status">等待预测</span></div>
+        <dl class="prediction-summary">
+          <div class="prediction-label"><dt>职能小类 · Top-1</dt><dd id="predicted-label" tabindex="0" aria-label="最终职能小类">—</dd></div>
+          <div><dt>置信度</dt><dd id="confidence" class="confidence-value">—</dd></div>
+          <div><dt>审核状态</dt><dd id="review-status" class="review-value">—</dd></div>
+        </dl>
+        <p id="review-notice" class="review-notice" role="status"></p>
+        <div class="section-heading top3-heading"><h3>Top-3 候选</h3><span class="muted">置信度</span></div>
+        <ol id="top3-list" class="top3-list" aria-label="前三个候选类别">
+          <li class="candidate"><span class="rank">01</span><span class="candidate-label" tabindex="0">—</span><span class="candidate-confidence">—</span><progress max="1" value="0" aria-label="候选 1 置信度"></progress></li>
+          <li class="candidate"><span class="rank">02</span><span class="candidate-label" tabindex="0">—</span><span class="candidate-confidence">—</span><progress max="1" value="0" aria-label="候选 2 置信度"></progress></li>
+          <li class="candidate"><span class="rank">03</span><span class="candidate-label" tabindex="0">—</span><span class="candidate-confidence">—</span><progress max="1" value="0" aria-label="候选 3 置信度"></progress></li>
+        </ol>
+      </section>
+    </section>
+
+    <section id="panel-batch" class="tab-panel" role="tabpanel" aria-labelledby="tab-batch" tabindex="0" hidden>
+      <section class="section upload-section" aria-labelledby="upload-heading">
+        <div class="section-heading"><h2 id="upload-heading">上传 CSV</h2><span class="muted">一次一个文件</span></div>
+        <div id="drop-zone" class="drop-zone" aria-disabled="true">
+          <i data-lucide="file-up" class="upload-icon" aria-hidden="true"></i>
+          <div class="drop-copy"><p class="drop-title">拖放 CSV 文件至此</p><p id="file-name" class="file-name">未选择文件</p><p id="file-size" class="muted"></p></div>
+          <button id="choose-file" class="button" type="button" title="选择 CSV 文件" disabled><i data-lucide="folder-open" aria-hidden="true"></i><span>选择文件</span></button>
+          <input id="file-input" type="file" accept=".csv" aria-label="选择 CSV 文件" hidden>
+        </div>
+        <div class="form-toolbar">
+          <p id="upload-message" class="inline-status" role="status"></p>
+          <div class="actions">
+            <button id="remove-file" class="icon-button" type="button" title="移除待上传文件" aria-label="移除待上传文件" disabled><i data-lucide="x" aria-hidden="true"></i></button>
+            <button id="upload-button" class="button primary command-button" type="button" disabled><i data-lucide="upload" aria-hidden="true" title="上传并预测"></i><span id="upload-button-text">上传并预测</span></button>
+          </div>
+        </div>
+        <div id="upload-progress-area" class="upload-progress-area" hidden>
+          <div class="progress-heading"><span id="upload-phase" role="status">正在上传</span><span id="upload-percent" class="numeric">0%</span></div>
+          <progress id="upload-progress" max="100" value="0" aria-label="文件上传进度"></progress>
+        </div>
+      </section>
+
+      <section id="job-section" class="section job-section" aria-labelledby="job-heading" hidden>
+        <div class="section-heading"><h2 id="job-heading">任务详情</h2><span id="job-state" class="badge" role="status"></span></div>
+        <div class="job-title-row"><p id="job-filename" class="job-filename"></p><span id="job-created" class="muted"></span></div>
+        <div class="job-meta"><span>编码 <strong id="job-encoding">—</strong></span><span>推理批次 <strong id="job-batch-size">—</strong></span><span id="job-updated"></span></div>
+        <div class="progress-heading"><span id="job-progress-text" class="numeric">0 / 0 行</span><strong id="job-percent" class="numeric">0%</strong></div>
+        <progress id="job-progress" max="100" value="0" aria-label="批量任务进度"></progress>
+        <dl class="job-metrics">
+          <div><dt>总行数</dt><dd id="metric-total">—</dd></div>
+          <div><dt>已处理</dt><dd id="metric-processed">—</dd></div>
+          <div><dt>已分类</dt><dd id="metric-accepted">—</dd></div>
+          <div class="review-metric"><dt>待人工审核</dt><dd id="metric-review">—</dd></div>
+          <div><dt>空标题</dt><dd id="metric-blank">—</dd></div>
+          <div><dt>处理速度</dt><dd id="metric-speed">—</dd></div>
+          <div><dt>预计剩余</dt><dd id="metric-eta">—</dd></div>
+        </dl>
+        <p id="job-message" class="job-message" role="status"></p>
+        <div id="job-error" class="notice tone-error" role="alert" hidden></div>
+        <div class="job-actions">
+          <button id="cancel-job" class="button" type="button" disabled><i data-lucide="circle-stop" aria-hidden="true" title="取消任务"></i><span id="cancel-job-text">取消任务</span></button>
+          <a id="download-job" class="button primary" role="link" aria-disabled="true" tabindex="-1" title="下载完成的结果 CSV"><i data-lucide="download" aria-hidden="true"></i><span>下载结果</span></a>
+          <button id="delete-job" class="icon-button" type="button" title="清理选中任务" aria-label="清理选中任务" disabled><i data-lucide="trash-2" aria-hidden="true"></i></button>
+        </div>
+        <div class="preview-heading"><h3>文件预览</h3><span id="preview-count" class="muted">前 0 行</span></div>
+        <p id="preview-empty" class="empty-state">等待文件校验</p>
+        <div id="preview-scroll" class="table-scroll" role="region" aria-label="文件前五行预览，可横向滚动" tabindex="0" hidden>
+          <table id="preview-table"><caption class="sr-only">CSV 前五行</caption><thead id="preview-head"></thead><tbody id="preview-body"></tbody></table>
+        </div>
+      </section>
+
+      <section class="section history-section" aria-labelledby="history-heading">
+        <div class="section-heading"><div class="heading-with-count"><h2 id="history-heading">任务历史</h2><span id="history-count" class="count">0</span></div><button id="refresh-jobs" class="icon-button" type="button" aria-label="刷新任务历史" title="刷新任务历史"><i data-lucide="refresh-cw" aria-hidden="true"></i></button></div>
+        <p id="history-message" class="inline-status" role="status">正在读取任务…</p>
+        <div id="history-scroll" class="table-scroll" role="region" aria-label="任务历史，可横向滚动" tabindex="0" hidden>
+          <table class="history-table"><caption class="sr-only">任务历史，按创建时间从新到旧排列</caption><thead><tr><th scope="col">文件名</th><th scope="col">创建时间</th><th scope="col">已处理 / 总行数</th><th scope="col">状态</th><th scope="col" class="action-column">查看</th></tr></thead><tbody id="history-body"></tbody></table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-heading" aria-describedby="delete-description">
+    <div class="dialog-heading"><h2 id="delete-heading">清理这个任务？</h2><button id="close-delete" class="icon-button" type="button" aria-label="关闭清理确认" title="关闭"><i data-lucide="x" aria-hidden="true"></i></button></div>
+    <p id="delete-filename" class="dialog-filename"></p>
+    <p id="delete-description">只删除此任务的记录和生成文件。原始源文件不受影响。此操作无法撤销。</p>
+    <p id="delete-error" class="inline-status tone-error" role="alert"></p>
+    <div class="dialog-actions"><button id="keep-job" class="button" type="button" autofocus><i data-lucide="undo-2" aria-hidden="true" title="保留任务"></i><span>保留任务</span></button><button id="confirm-delete" class="button danger" type="button"><i data-lucide="trash-2" aria-hidden="true" title="确认清理"></i><span id="confirm-delete-text">确认清理</span></button></div>
+  </dialog>
+  <div id="announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

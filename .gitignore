@@ -1,0 +1,10 @@
+data/
+model/
+runtime/
+__pycache__/
+*.pyc
+.env*
+*.log
+*.pt
+*.bin
+*.safetensors
